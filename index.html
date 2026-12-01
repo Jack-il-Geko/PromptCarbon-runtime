@@ -531,7 +531,6 @@
       .recommendation > strong { display: block; margin-top: 12px; }
       .recommendation #status { margin: 16px 0 0; }
       #status[data-state="error"] { background: #fff3e8; color: var(--warn); }
-      pre { margin: 18px 0 0; border: 1px solid var(--line); border-radius: 8px; padding: 16px; background: #fbfcfb; color: var(--ink); font-size: .88rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
       .length-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: end; }
       .preference-field { max-width: 340px; margin-bottom: 14px; }
       .length-help { margin: 10px 0 0; font-size: .9rem; }
@@ -557,7 +556,7 @@
       #lengthForm label { min-height: 24px; margin-bottom: 8px; display: flex; align-items: center; }
       #lengthForm input, #lengthForm select { height: 44px; }
       #estimateMethod[open] > summary { margin-bottom: 16px; }
-      #resultTitle:empty { display: none; }
+      #resultTitle:empty, #status:empty { display: none; }
       #status[data-state="ready"] { background: none; padding: 0; color: var(--muted); font-weight: 400; }
       #analysisPanel .output-metric { grid-column: span 2; }
       #analysisPanel .output-metric > span { white-space: nowrap; }
@@ -716,7 +715,6 @@
             <div class="output-metric"><span>Estimated output tokens</span><strong id="outputStat">—</strong><small id="outputNote" hidden></small></div>
           </div>
           <p id="outputWarnings" class="length-help" hidden></p>
-          <pre id="result" aria-live="polite" hidden></pre>
         </article>
       </section>
       <details id="estimateMethod" class="model-section">
@@ -809,7 +807,6 @@ async function estimateOutputTokens(endpoint = "/api/estimate-output-tokens") {
     document.getElementById('targetModel').addEventListener('change', updateChatLink);
     updateChatLink();
     const status = document.getElementById('status');
-    const result = document.getElementById('result');
     const timing = document.getElementById('timing');
 
     function clearSummary() {
@@ -866,15 +863,13 @@ async function estimateOutputTokens(endpoint = "/api/estimate-output-tokens") {
       inputRevision += 1;
       lastEstimate = null;
       clearSummary();
-      result.hidden = true;
-      result.textContent = '';
       timing.textContent = '';
       document.getElementById('resultTitle').textContent = '';
       status.dataset.state = 'ready';
       status.textContent = 'Run your prompt analysis to see its features.';
     }
 
-    async function runAction(message, action, completion = 'Analysis completed.') {
+    async function runAction(message, action, completion = '') {
       const revision = inputRevision;
       const snapshot = inputSnapshot();
       const run = ++currentRun;
@@ -884,8 +879,6 @@ async function estimateOutputTokens(endpoint = "/api/estimate-output-tokens") {
       clearSummary();
       document.getElementById('waitingPanel').hidden = true;
       document.getElementById('analysisResults').hidden = false;
-      result.hidden = true;
-      result.textContent = '';
       document.getElementById('analysisPanel').setAttribute('aria-busy', 'true');
       document.getElementById('resultTitle').textContent = 'Analyzing your prompt';
       status.dataset.state = 'loading';
@@ -895,8 +888,6 @@ async function estimateOutputTokens(endpoint = "/api/estimate-output-tokens") {
       try {
         const output = await action();
         if (!isCurrent()) return;
-        result.textContent = JSON.stringify(Object.fromEntries(Object.entries(output).filter(([key]) => key !== "carbonFootprint")), null, 2);
-        result.hidden = false;
         showSummary(output);
         lastEstimate = output;
         if (output.carbonFootprint) showCarbon(output.carbonFootprint);
@@ -1035,8 +1026,7 @@ async function estimateOutputTokens(endpoint = "/api/estimate-output-tokens") {
       }
     }
     document.getElementById('carbonButton').addEventListener('click', () => runAction(
-      'Estimating carbon footprint and retrieving forecasts...', () => estimateOutputTokens('/api/estimate-carbon'),
-      'No LLM response is generated.'
+      'Estimating carbon footprint and retrieving forecasts...', () => estimateOutputTokens('/api/estimate-carbon')
     ));
   </script>
 </body>
